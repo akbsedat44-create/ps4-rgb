@@ -1,0 +1,36 @@
+name: Build PS4 PRX
+on: [push]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: openorbis/toolchain:latest
+    steps:
+      - name: Depoyu Cek
+        uses: actions/checkout@v4
+
+      - name: GoldHEN SDK Indir
+        run: |
+          DOMAIN="https://github.com"
+          OWNER="GoldHEN"
+          REPO="GoldHEN_Plugins_SDK.git"
+          git clone "${DOMAIN}/${OWNER}/${REPO}" /sdk
+
+      - name: PRX Derle
+        run: |
+          clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
+          -I/sdk/include -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
+          -c main.cpp -o main.o
+          
+          ld.lld -m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x \
+          --eh-frame-hdr -o ds4_rgb.elf main.o \
+          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad
+          
+          ${OO_PS4_TOOLCHAIN}/bin/linux/create-fself -in=ds4_rgb.elf -out=ds4_rgb.prx --lib=ds4_rgb.prx
+
+      - name: Dosyayi Yayinla
+        uses: actions/upload-artifact@v4
+        with:
+          name: ds4_rgb_plugin
+          path: ds4_rgb.prx
