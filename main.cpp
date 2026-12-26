@@ -6,7 +6,6 @@
 
 extern "C" {
     #define ATTR_PUBLIC __attribute__((visibility("default")))
-    #define SCE_OK 0
 
     void HSVtoRGB(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
         float s = 1.0f, v = 1.0f;
@@ -47,13 +46,21 @@ extern "C" {
         return NULL;
     }
 
-    ATTR_PUBLIC int module_start(size_t argc, const void *args) {
+    ATTR_PUBLIC int plugin_load(size_t argc, const void *args) {
         pthread_t thread;
         pthread_create(&thread, NULL, rgb_thread, NULL);
-        return SCE_OK;
+        return 0;
+    }
+
+    ATTR_PUBLIC int plugin_unload(size_t argc, const void *args) {
+        return 0;
+    }
+
+    ATTR_PUBLIC int module_start(size_t argc, const void *args) {
+        return plugin_load(argc, args);
     }
 
     ATTR_PUBLIC int module_stop(size_t argc, const void *args) {
-        return SCE_OK;
+        return plugin_unload(argc, args);
     }
 }
