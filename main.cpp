@@ -1,6 +1,6 @@
 #include <orbis/Pad.h>
 #include <orbis/libkernel.h>
-#include <orbis/Pthread.h>
+#include <pthread.h>
 #include <math.h>
 #include <stdint.h>
 
@@ -48,8 +48,8 @@ extern "C" {
     }
 
     ATTR_PUBLIC int module_start(size_t argc, const void *args) {
-        OrbisPthread thread;
-        scePthreadCreate(&thread, NULL, rgb_thread, NULL, "ds4_rgb_thread");
+        pthread_t thread;
+        pthread_create(&thread, NULL, rgb_thread, NULL);
         return SCE_OK;
     }
 
