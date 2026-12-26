@@ -11,24 +11,33 @@ jobs:
       - name: Araclari Kur
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang lld wget unzip git
+          sudo apt-get install -y clang lld wget unzip git curl jq
 
       - name: OpenOrbis ve GoldHEN SDK Indir
         run: |
-          DOMAIN="https://github.com"
+          API_HOST="https://github.com"
           OO_OWNER="OpenOrbis"
           OO_REPO="OpenOrbis-PS4-Toolchain"
-          wget -q "${DOMAIN}/${OO_OWNER}/${OO_REPO}/releases/download/v0.5.3/v0.5.3.zip" -O oo.zip
+          API_URL="${API_HOST}/repos/${OO_OWNER}/${OO_REPO}/releases/latest"
+          ASSET_URL=$(curl -s "$API_URL" | jq -r '.assets[] | select(.name | test("linux|toolchain|tar.gz|zip")) | .browser_download_url' | head -n 1)
+          echo "Indiriliyor: $ASSET_URL"
+          wget -q "$ASSET_URL" -O oo_archive
           sudo mkdir -p /oo
-          sudo unzip -q oo.zip -d /oo
+          if [[ "$ASSET_URL" == *.tar.gz ]]; then
+            sudo tar -xzf oo_archive -C /oo
+          else
+            sudo unzip -q oo_archive -d /oo
+          fi
           
+          DOMAIN="https://github.com"
           GH_OWNER="GoldHEN"
           GH_REPO="GoldHEN_Plugins_SDK.git"
           sudo git clone "${DOMAIN}/${GH_OWNER}/${GH_REPO}" /sdk
 
       - name: PRX Derle
         run: |
-          export OO_PS4_TOOLCHAIN=/oo
+          export OO_PS4_TOOLCHAIN=$(find /oo -name "link.x" -exec dirname {} \; | head -n 1)
+          echo "Toolchain Yolu: $OO_PS4_TOOLCHAIN"
           clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
           -I/sdk/include -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
           -c main.cpp -o main.o
@@ -37,8 +46,9 @@ jobs:
           --eh-frame-hdr -o ds4_rgb.elf main.o \
           -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad
           
-          sudo chmod +x ${OO_PS4_TOOLCHAIN}/bin/linux/create-fself
-          ${OO_PS4_TOOLCHAIN}/bin/linux/create-fself -in=ds4_rgb.elf -out=ds4_rgb.prx --lib=ds4_rgb.prx
+          CREATE_FSELF=$(find /oo -name "create-fself" | head -n 1)
+          sudo chmod +x "$CREATE_FSELF"
+          "$CREATE_FSELF" -in=ds4_rgb.elf -out=ds4_rgb.prx --lib=ds4_rgb.prx
 
       - name: Dosyayi Yayinla
         uses: actions/upload-artifact@v4
