@@ -1,7 +1,8 @@
 #include <orbis/Pad.h>
 #include <orbis/libkernel.h>
-#include <cmath>
-#include <cstdint>
+#include <orbis/Pthread.h>
+#include <math.h>
+#include <stdint.h>
 
 extern "C" {
     #define ATTR_PUBLIC __attribute__((visibility("default")))
@@ -47,7 +48,7 @@ extern "C" {
     }
 
     ATTR_PUBLIC int module_start(size_t argc, const void *args) {
-        ScePthread thread;
+        OrbisPthread thread;
         scePthreadCreate(&thread, NULL, rgb_thread, NULL, "ds4_rgb_thread");
         return SCE_OK;
     }
