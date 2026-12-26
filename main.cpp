@@ -8,16 +8,13 @@
 
 extern "C" {
 #define ATTR_PUBLIC __attribute__((visibility("default")))
-typedef struct {
-    int type, reqId, priority, msgType, targetId, userId, unk1, unk2, useIconImageUri;
-    char message[1024], iconUri[1024], unk[1024];
-} OrbisNotificationRequest;
-int sceKernelSendNotificationRequest(int device, OrbisNotificationRequest* req, size_t size, int blocking);
 
 void Bildirim(const char* b, const char* i) {
     OrbisNotificationRequest r;
     memset(&r, 0, sizeof(r));
-    r.type = 0; r.useIconImageUri = 1; r.targetId = -1;
+    r.type = (OrbisNotificationRequestType)0;
+    r.useIconImageUri = 1;
+    r.targetId = -1;
     strcpy(r.iconUri, "cxml://psnotification/tex_icon_system");
     snprintf(r.message, sizeof(r.message), "%s\n%s", b, i);
     sceKernelSendNotificationRequest(0, &r, sizeof(r), 0);
