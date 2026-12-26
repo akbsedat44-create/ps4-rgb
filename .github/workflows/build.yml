@@ -19,19 +19,21 @@ jobs:
         run: |
           mkdir -p ./oo ./sdk ./dl
           for TAG in $(gh release list --repo OpenOrbis/OpenOrbis-PS4-Toolchain --limit 10 --json tagName -q '.[].tagName'); do
-            gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --dir ./dl 2>/dev/null || true
-            if ls ./dl/*.tar.gz ./dl/*.zip 1>/dev/null 2>&1; then
+            rm -f ./dl/*
+            gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*linux*" --dir ./dl 2>/dev/null || gh release download "$TAG" --repo OpenOrbis/OpenOrbis-PS4-Toolchain --pattern "*toolchain*" --dir ./dl 2>/dev/null || true
+            for F in ./dl/*.tar.gz ./dl/*.zip; do
+              [ -f "$F" ] || continue
+              if [[ "$F" == *.tar.gz ]]; then
+                tar -xzf "$F" -C ./oo
+              else
+                unzip -q -o "$F" -d ./oo
+              fi
+            done
+            if find ./oo -name "Pad.h" | grep -q "Pad.h"; then
+              echo "Tam Toolchain Bulundu: $TAG"
               break
             fi
           done
-          
-          FILE=$(ls ./dl/*.tar.gz ./dl/*.zip | head -n 1)
-          echo "Bulunan Dosya: $FILE"
-          if [[ "$FILE" == *.tar.gz ]]; then
-            tar -xzf "$FILE" -C ./oo
-          else
-            unzip -q "$FILE" -d ./oo
-          fi
           
           gh repo clone GoldHEN/GoldHEN_Plugins_SDK ./sdk
 
@@ -49,9 +51,13 @@ jobs:
           -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
           -c main.cpp -o main.o
           
+          EXTRA_LIBS=""
+          [ -f "${OO_PS4_TOOLCHAIN}/lib/libScePosix.a" ] && EXTRA_LIBS="$EXTRA_LIBS -lScePosix"
+          [ -f "${OO_PS4_TOOLCHAIN}/lib/libm.a" ] && EXTRA_LIBS="$EXTRA_LIBS -lm"
+          
           ld.lld -m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x \
           --eh-frame-hdr -o ds4_rgb.elf crtprx.o main.o \
-          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad
+          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad $EXTRA_LIBS
           
           CREATE_FSELF=$(find ./oo -name "create-fself" | head -n 1)
           chmod +x "$CREATE_FSELF"
