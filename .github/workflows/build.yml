@@ -4,21 +4,31 @@ on: [push]
 jobs:
   build:
     runs-on: ubuntu-latest
-    container:
-      image: openorbis/toolchain:latest
     steps:
       - name: Depoyu Cek
         uses: actions/checkout@v4
 
-      - name: GoldHEN SDK Indir
+      - name: Araclari Kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld wget unzip git
+
+      - name: OpenOrbis ve GoldHEN SDK Indir
         run: |
           DOMAIN="https://github.com"
-          OWNER="GoldHEN"
-          REPO="GoldHEN_Plugins_SDK.git"
-          git clone "${DOMAIN}/${OWNER}/${REPO}" /sdk
+          OO_OWNER="OpenOrbis"
+          OO_REPO="OpenOrbis-PS4-Toolchain"
+          wget -q "${DOMAIN}/${OO_OWNER}/${OO_REPO}/releases/download/v0.5.3/v0.5.3.zip" -O oo.zip
+          sudo mkdir -p /oo
+          sudo unzip -q oo.zip -d /oo
+          
+          GH_OWNER="GoldHEN"
+          GH_REPO="GoldHEN_Plugins_SDK.git"
+          sudo git clone "${DOMAIN}/${GH_OWNER}/${GH_REPO}" /sdk
 
       - name: PRX Derle
         run: |
+          export OO_PS4_TOOLCHAIN=/oo
           clang++ --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
           -I/sdk/include -I${OO_PS4_TOOLCHAIN}/include -I${OO_PS4_TOOLCHAIN}/include/c++/v1 \
           -c main.cpp -o main.o
@@ -27,6 +37,7 @@ jobs:
           --eh-frame-hdr -o ds4_rgb.elf main.o \
           -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad
           
+          sudo chmod +x ${OO_PS4_TOOLCHAIN}/bin/linux/create-fself
           ${OO_PS4_TOOLCHAIN}/bin/linux/create-fself -in=ds4_rgb.elf -out=ds4_rgb.prx --lib=ds4_rgb.prx
 
       - name: Dosyayi Yayinla
