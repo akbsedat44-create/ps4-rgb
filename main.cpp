@@ -177,7 +177,7 @@ void* rgb_thread(void* arg) {
         }
         sceKernelUsleep(30000);
     }
-    return NULL;
+    return NULL; 
 }
 
 ATTR_PUBLIC int plugin_load(size_t argc, const void *args) {
