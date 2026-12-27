@@ -57,7 +57,7 @@ jobs:
           
           ld.lld -m elf_x86_64 -pie --script ${OO_PS4_TOOLCHAIN}/link.x \
           --eh-frame-hdr -o ds4_rgb.elf crtprx.o main.o \
-          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad $EXTRA_LIBS
+          -L${OO_PS4_TOOLCHAIN}/lib -lc -lc++ -lkernel -lScePad -lSceUserService $EXTRA_LIBS
           
           CREATE_FSELF=$(find ./oo -name "create-fself" | head -n 1)
           chmod +x "$CREATE_FSELF"
