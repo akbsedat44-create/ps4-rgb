@@ -1,5 +1,6 @@
 #include <orbis/Pad.h>
 #include <orbis/libkernel.h>
+#include <orbis/UserService.h>
 #include <pthread.h>
 #include <math.h>
 #include <stdint.h>
@@ -35,8 +36,15 @@ void HSVtoRGB(float h, uint8_t &r, uint8_t &g, uint8_t &b) {
 }
 
 void* rgb_thread(void* arg) {
+    sceKernelSleep(5);
+    sceUserServiceInitialize(NULL);
     scePadInit();
-    int handle = scePadOpen(0xFF, 0, 0, NULL);
+
+    int userId = 0;
+    sceUserServiceGetInitialUser(&userId);
+    int handle = scePadGetHandle(userId, 0, 0);
+    if (handle < 0) handle = scePadOpen(userId, 0, 0, NULL);
+
     OrbisPadColor color; OrbisPadData pad;
     Renk palet[10] = {
         {255,0,0,"Kirmizi"}, {0,255,0,"Yesil"}, {0,0,255,"Mavi"}, {255,255,0,"Sari"},
@@ -57,10 +65,15 @@ void* rgb_thread(void* arg) {
     };
     float hue = 0, ilerleme = 0; int idx = 0, flas = 0;
 
-    sceKernelSleep(5);
     Bildirim("DS4 RGB Kontrol Aktif", "Menu icin: L1 + R1 + Kare");
 
     while (true) {
+        if (handle < 0) {
+            sceUserServiceGetInitialUser(&userId);
+            handle = scePadGetHandle(userId, 0, 0);
+            if (handle < 0) handle = scePadOpen(userId, 0, 0, NULL);
+        }
+
         if (handle >= 0) {
             if (cd > 0) cd--;
             if (scePadReadState(handle, &pad) == 0 && cd == 0) {
@@ -161,7 +174,7 @@ void* rgb_thread(void* arg) {
             float p = parO[parS];
             color.r = (uint8_t)(r * p); color.g = (uint8_t)(g * p); color.b = (uint8_t)(bl * p);
             scePadSetLightBar(handle, &color);
-        } else { handle = scePadOpen(0xFF, 0, 0, NULL); }
+        }
         sceKernelUsleep(30000);
     }
     return NULL;
